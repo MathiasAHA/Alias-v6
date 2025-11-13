@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alias Game – Communication Skills</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#101726; color:#fff; margin:0; padding:20px; }
+  h1 { text-align:center; margin-top:0; }
+  .top-wrap { max-width: 1100px; margin: 0 auto; }
+  .controls, .editor-controls { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-bottom:16px; }
+  select, button, input, textarea {
+    padding:8px 12px; border-radius:8px; border:none; background:#1e2a47; color:white; font-size:14px;
+  }
+  textarea { width:min(100%, 720px); height:120px; line-height:1.35; }
+  button:hover { background:#2d3a60; cursor:pointer; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+  .card { background:#192341; border-radius:12px; padding:20px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.3); }
+  .card.anim { animation: slideIn 0.25s ease-out; }
+  @keyframes slideIn { from { opacity:0; transform:translateY(12px);} to {opacity:1; transform:translateY(0);} }
+  .badge { font-size:12px; opacity:0.8; }
+  .word { font-size:22px; font-weight:bold; margin-top:10px; }
+  #timeLeft { font-weight:bold; color:#5eead4; }
+  .scoreboard { margin:8px 0 18px; }
+  .scoreboard-top { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom:10px; }
+  .teams-row { display:flex; flex-wrap:wrap; justify-content:center; gap:16px; }
+  .team-box { background:#151d33; padding:10px 14px; border-radius:10px; min-width:150px; text-align:center; }
+  .team-label { font-size:11px; opacity:0.7; }
+  .team-name { width:100%; margin-top:4px; margin-bottom:4px; text-align:center; font-weight:bold;
+               background:#0f1627; border-radius:6px; border:none; padding:4px 6px; color:#fff; }
+  .score { font-size:22px; font-weight:bold; margin:4px 0; }
+  .team-0 .score { color:#5eead4; }
+  .team-1 .score { color:#f97373; }
+  .team-2 .score { color:#facc6b; }
+  .team-3 .score { color:#4ade80; }
+  .score-buttons { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:4px; }
+  .score-buttons button { font-size:11px; padding:6px 8px; }
+  .hint { font-size:11px; text-align:center; opacity:0.6; }
+  details { background:#0d1426; border:1px solid #2a3761; border-radius:12px; padding:10px 12px; }
+  summary { cursor:pointer; font-weight:bold; margin-bottom:8px; }
+  .pill { background:#0f1430; border:1px solid #2d365f; border-radius:999px; padding:6px 10px; font-size:12px; color:#9aa3b2; }
+  .footer { margin-top:10px; text-align:center; color:#9aa3b2; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="top-wrap">
+  <h1>Alias · Communication Skills in the Workplace</h1>
+
+  <!-- Main controls -->
+  <div class="controls">
+    <label>Mode:
+      <select id="mode">
+        <option value="grid" selected>Grid</option>
+        <option value="focus">Focus</option>
+      </select>
+    </label>
+    <label>Level:
+      <select id="level">
+        <option value="All" selected>All</option>
+        <option value="Easy">Easy</option>
+        <option value="Medium">Medium</option>
+        <option value="Glossary">Glossary</option>
+      </select>
+    </label>
+    <button id="shuffle">Shuffle</button>
+    <button id="prev" style="display:none;">⟵ Prev</button>
+    <button id="next" style="display:none;">Next ⟶</button>
+    <label>Timer
+      <input id="timerSeconds" type="number" min="10" max="300" value="60" style="width:60px;"> s
+    </label>
+    <button id="startTimer">Start</button>
+    <span id="timeLeft">60s</span>
+    <button id="soundToggle">🔊 Sound: On</button>
+    <span class="pill" id="counts">—</span>
+  </div>
+
+  <!-- Scoreboard -->
+  <div class="scoreboard">
+    <div class="scoreboard-top">
+      <label>Teams:
+        <select id="teamCount">
+          <option value="2" selected>2 teams</option>
+          <option value="3">3 teams</option>
+          <option value="4">4 teams</option>
+        </select>
+      </label>
+      <button id="resetScores">Reset scores</button>
+    </div>
+    <div class="teams-row">
+      <div class="team-box team-0" data-team="0">
+        <div class="team-label">Team 1 name</div>
+        <input class="team-name" value="Team 1">
+        <div class="score" id="score0">0</div>
+        <div class="score-buttons">
+          <button class="btnPlus" data-team="0">✅ +1</button>
+          <button class="btnMinus" data-team="0">⏭ -1</button>
+        </div>
+      </div>
+      <div class="team-box team-1" data-team="1">
+        <div class="team-label">Team 2 name</div>
+        <input class="team-name" value="Team 2">
+        <div class="score" id="score1">0</div>
+        <div class="score-buttons">
+          <button class="btnPlus" data-team="1">✅ +1</button>
+          <button class="btnMinus" data-team="1">⏭ -1</button>
+        </div>
+      </div>
+      <div class="team-box team-2" data-team="2" style="display:none;">
+        <div class="team-label">Team 3 name</div>
+        <input class="team-name" value="Team 3">
+        <div class="score" id="score2">0</div>
+        <div class="score-buttons">
+          <button class="btnPlus" data-team="2">✅ +1</button>
+          <button class="btnMinus" data-team="2">⏭ -1</button>
+        </div>
+      </div>
+      <div class="team-box team-3" data-team="3" style="display:none;">
+        <div class="team-label">Team 4 name</div>
+        <input class="team-name" value="Team 4">
+        <div class="score" id="score3">0</div>
+        <div class="score-buttons">
+          <button class="btnPlus" data-team="3">✅ +1</button>
+          <button class="btnMinus" data-team="3">⏭ -1</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">
+    Scoring: <b>+1</b> for correct guess, <b>-1</b> for skip / no guess. In Focus mode the card auto-advances when you score.
+  </div>
+
+  <!-- Editor for adding words to categories -->
+  <details>
+    <summary>📚 Add your own words (any category)</summary>
+    <div class="editor-controls">
+      <label>Category:
+        <select id="editLevel">
+          <option value="Easy">Easy</option>
+          <option value="Medium">Medium</option>
+          <option value="Glossary" selected>Glossary</option>
+        </select>
+      </label>
+    </div>
+    <div class="editor-controls">
+      <textarea id="editInput" placeholder="Write or paste words here, ONE per line..."></textarea>
+    </div>
+    <div class="editor-controls">
+      <button id="btnAddWords">Add to category</button>
+      <button id="btnReplaceWords">Replace category (extra words)</button>
+      <button id="btnClearWords">Clear extra words</button>
+      <span class="pill" id="editCount">0 extra words</span>
+    </div>
+    <div class="hint">
+      Easy & Medium have a built-in base list. These buttons only affect your <b>extra</b> words (not the base).
+    </div>
+  </details>
+
+  <!-- Cards -->
+  <main id="main" class="grid"></main>
+
+  <div class="footer" id="footerCounts"></div>
+</div>
+
+<script>
+const BASE_EASY = [
+  "Email","Meeting","Conversation","Listening","Talking","Message","Feedback","Phone",
+  "Teamwork","Boss","Coworker","Question","Presentation","Body language","Chat",
+  "Note","Agenda","Discussion","Greeting","Reply","Schedule","Report","Idea",
+  "Update","Task","Manager","Client","Project","Colleague","Break"
+];
+const BASE_MEDIUM = [
+  "Negotiation","Collaboration","Active listening","Tone of voice","Nonverbal","Eye contact",
+  "Misunderstanding","Constructive criticism","Small talk","Clarity","Conflict","Rapport","Diplomacy",
+  "Empathy","Open-mindedness","Respect","Feedback culture","Presentation skills","Facilitation",
+  "Listening skills","Motivation","Flexibility","Patience","Assertiveness","Transparency","Engagement",
+  "Problem-solving","Cooperation","Adaptability","Leadership"
+];
+
+let extras = { Easy: [], Medium: [], Glossary: [] };
+
+function fullDeck() {
+  const deck = [];
+  BASE_EASY.forEach(w => deck.push({ level: "Easy", word: w }));
+  extras.Easy.forEach(w => deck.push({ level: "Easy", word: w }));
+  BASE_MEDIUM.forEach(w => deck.push({ level: "Medium", word: w }));
+  extras.Medium.forEach(w => deck.push({ level: "Medium", word: w }));
+  extras.Glossary.forEach(w => deck.push({ level: "Glossary", word: w }));
+  return deck;
+}
+
+let state = {
+  mode: "grid",
+  level: "All",
+  index: 0,
+  order: [],
+  timer: null,
+  timeLeft: 60,
+  scores: [0,0,0,0],
+  teamCount: 2,
+  soundOn: true
+};
+
+const mainEl = document.getElementById("main");
+const modeSel = document.getElementById("mode");
+const levelSel = document.getElementById("level");
+const shuffleBtn = document.getElementById("shuffle");
+const prevBtn = document.getElementById("prev");
+const nextBtn = document.getElementById("next");
+const timerSeconds = document.getElementById("timerSeconds");
+const startTimerBtn = document.getElementById("startTimer");
+const timeLeftEl = document.getElementById("timeLeft");
+const soundToggle = document.getElementById("soundToggle");
+const countsEl = document.getElementById("counts");
+const footerCounts = document.getElementById("footerCounts");
+
+const teamCountSel = document.getElementById("teamCount");
+const resetScoresBtn = document.getElementById("resetScores");
+const teamBoxes = document.querySelectorAll(".team-box");
+const scoreEls = [
+  document.getElementById("score0"),
+  document.getElementById("score1"),
+  document.getElementById("score2"),
+  document.getElementById("score3")
+];
+
+const editLevelSel = document.getElementById("editLevel");
+const editInput = document.getElementById("editInput");
+const btnAddWords = document.getElementById("btnAddWords");
+const btnReplaceWords = document.getElementById("btnReplaceWords");
+const btnClearWords = document.getElementById("btnClearWords");
+const editCount = document.getElementById("editCount");
+
+function rebuildOrder() {
+  state.order = [...Array(fullDeck().length).keys()];
+}
+function filteredIndices() {
+  const deck = fullDeck();
+  return state.order.filter(i => state.level === "All" || deck[i].level === state.level);
+}
+function deckCounts() {
+  const d = fullDeck();
+  const easy = d.filter(x => x.level === "Easy").length;
+  const medium = d.filter(x => x.level === "Medium").length;
+  const gloss = d.filter(x => x.level === "Glossary").length;
+  return { easy, medium, gloss, total: d.length };
+}
+function updateCountsUI() {
+  const c = deckCounts();
+  const text = `Cards: ${c.total} · Easy: ${c.easy} · Medium: ${c.medium} · Glossary: ${c.gloss}`;
+  countsEl.textContent = text;
+  footerCounts.textContent = text;
+}
+function updateTeamVisibility() {
+  teamBoxes.forEach((box,i) => { box.style.display = (i < state.teamCount) ? "block" : "none"; });
+}
+function updateScoresUI() {
+  scoreEls.forEach((el,i) => { el.textContent = state.scores[i]; });
+}
+
+let audioCtx = null;
+function ensureAudioCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  }
+  return audioCtx;
+}
+function playTone(freq, duration) {
+  if (!state.soundOn) return;
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.frequency.value = freq;
+  gain.gain.value = 0.2;
+  const now = ctx.currentTime;
+  osc.start(now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.stop(now + duration);
+}
+function playSound(type) {
+  if (type === "correct") playTone(880, 0.15);
+  else if (type === "wrong") playTone(220, 0.15);
+  else if (type === "end") playTone(660, 0.25);
+}
+
+function renderGrid() {
+  prevBtn.style.display = "none";
+  nextBtn.style.display = "none";
+  const deck = fullDeck();
+  const idxs = filteredIndices();
+  mainEl.className = "grid";
+  mainEl.innerHTML = idxs.map(i => `
+    <div class="card">
+      <div class="badge">${deck[i].level}</div>
+      <div class="word">${deck[i].word}</div>
+    </div>
+  `).join("");
+}
+function renderFocus() {
+  prevBtn.style.display = "inline-block";
+  nextBtn.style.display = "inline-block";
+  const deck = fullDeck();
+  const idxs = filteredIndices();
+  if (!idxs.length) {
+    mainEl.innerHTML = "<p>No cards.</p>";
+    return;
+  }
+  if (state.index >= idxs.length) state.index = idxs.length - 1;
+  const i = idxs[state.index];
+  mainEl.className = "";
+  mainEl.innerHTML = `
+    <div class="card">
+      <div class="badge">${deck[i].level}</div>
+      <div class="word">${deck[i].word}</div>
+    </div>
+  `;
+  const card = mainEl.querySelector(".card");
+  if (card) {
+    card.classList.remove("anim");
+    void card.offsetWidth;
+    card.classList.add("anim");
+  }
+}
+function render() {
+  if (state.mode === "grid") renderGrid(); else renderFocus();
+  timeLeftEl.textContent = state.timeLeft + "s";
+  updateCountsUI();
+  updateScoresUI();
+  updateTeamVisibility();
+}
+
+function shuffleCards() {
+  for (let i = state.order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [state.order[i], state.order[j]] = [state.order[j], state.order[i]];
+  }
+  state.index = 0;
+  render();
+}
+function nextCard() {
+  const idxs = filteredIndices();
+  if (!idxs.length) return;
+  state.index = (state.index + 1) % idxs.length;
+  render();
+}
+function prevCard() {
+  const idxs = filteredIndices();
+  if (!idxs.length) return;
+  state.index = (state.index - 1 + idxs.length) % idxs.length;
+  render();
+}
+
+function addPoint(team) {
+  state.scores[team] += 1;
+  playSound("correct");
+  if (state.mode === "focus") nextCard();
+  render();
+}
+function minusPoint(team) {
+  state.scores[team] -= 1;
+  playSound("wrong");
+  if (state.mode === "focus") nextCard();
+  render();
+}
+
+startTimerBtn.addEventListener("click", () => {
+  const secs = Math.max(10, Math.min(300, parseInt(timerSeconds.value || "60", 10)));
+  state.timeLeft = secs;
+  if (state.timer) clearInterval(state.timer);
+  state.timer = setInterval(() => {
+    state.timeLeft--;
+    timeLeftEl.textContent = state.timeLeft + "s";
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timer);
+      state.timer = null;
+      timeLeftEl.textContent = "Time!";
+      playSound("end");
+    }
+  }, 1000);
+});
+
+modeSel.addEventListener("change", e => { state.mode = e.target.value; render(); });
+levelSel.addEventListener("change", e => { state.level = e.target.value; state.index = 0; render(); });
+shuffleBtn.addEventListener("click", shuffleCards);
+nextBtn.addEventListener("click", nextCard);
+prevBtn.addEventListener("click", prevCard);
+
+soundToggle.addEventListener("click", () => {
+  state.soundOn = !state.soundOn;
+  soundToggle.textContent = state.soundOn ? "🔊 Sound: On" : "🔇 Sound: Off";
+});
+
+teamCountSel.addEventListener("change", e => {
+  state.teamCount = parseInt(e.target.value, 10) || 2;
+  render();
+});
+resetScoresBtn.addEventListener("click", () => {
+  state.scores = [0,0,0,0];
+  render();
+});
+document.querySelectorAll(".btnPlus").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const t = parseInt(btn.dataset.team, 10);
+    addPoint(t);
+  });
+});
+document.querySelectorAll(".btnMinus").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const t = parseInt(btn.dataset.team, 10);
+    minusPoint(t);
+  });
+});
+
+function parseLines(text) {
+  return text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+}
+function updateEditCount() {
+  const lvl = editLevelSel.value;
+  const list = extras[lvl] || [];
+  editCount.textContent = `${list.length} extra words in ${lvl}`;
+}
+btnAddWords.addEventListener("click", () => {
+  const lvl = editLevelSel.value;
+  const lines = parseLines(editInput.value);
+  if (!lines.length) return;
+  const base = lvl === "Easy" ? BASE_EASY : (lvl === "Medium" ? BASE_MEDIUM : []);
+  const existing = new Set(base.concat(extras[lvl]).map(w => w.toLowerCase()));
+  lines.forEach(w => {
+    const key = w.toLowerCase();
+    if (!existing.has(key)) {
+      extras[lvl].push(w);
+      existing.add(key);
+    }
+  });
+  rebuildOrder();
+  updateEditCount();
+  render();
+});
+btnReplaceWords.addEventListener("click", () => {
+  const lvl = editLevelSel.value;
+  const lines = parseLines(editInput.value);
+  extras[lvl] = lines;
+  rebuildOrder();
+  updateEditCount();
+  render();
+});
+btnClearWords.addEventListener("click", () => {
+  const lvl = editLevelSel.value;
+  extras[lvl] = [];
+  rebuildOrder();
+  updateEditCount();
+  render();
+});
+editLevelSel.addEventListener("change", updateEditCount);
+
+rebuildOrder();
+updateEditCount();
+render();
+</script>
+</body>
+</html>
